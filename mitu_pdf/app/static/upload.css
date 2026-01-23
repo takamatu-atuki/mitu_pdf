@@ -1,0 +1,6 @@
+details.advanced { margin-top: 12px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #fff; }
+details.advanced > summary { cursor: pointer; font-weight: 700; }
+.advanced-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.advanced-grid .wide { grid-column: 1 / -1; }
+.advanced-grid label { display:block; font-size: 12px; color:#6b7280; margin-bottom: 4px; }
+.advanced-grid input, .advanced-grid textarea { width:100%; padding: 8px 10px; border:1px solid #e5e7eb; border-radius: 6px; }

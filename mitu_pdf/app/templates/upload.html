@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>見積作成 | CSVアップロード</title>
+
+  <style>
+    /* ====================
+       基本（プレビュー画面に寄せたトーン）
+       ==================== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f7fa;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* ====================
+       画面ヘッダー
+       ==================== */
+    .screen-header {
+      background: #fff;
+      border-bottom: 1px solid #e1e4e8;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .screen-header__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+      flex-wrap: wrap;
+    }
+
+    .screen-header__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #24292e;
+      white-space: nowrap;
+    }
+
+    .screen-header__desc {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .screen-header__actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* ====================
+       ボタン
+       ==================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      user-select: none;
+      background: #fff;
+      color: #4b5563;
+    }
+    .btn:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .btn--primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .btn--primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .btn--ghost {
+      background: #fff;
+      color: #4b5563;
+      border-color: #d1d5db;
+    }
+
+    .btn-icon::before { font-size: 16px; }
+    .btn-icon--download::before { content: "⬇"; }
+    .btn-icon--submit::before { content: "🧾"; }
+
+    /* ====================
+       警告エリア
+       ==================== */
+    .warnings-section {
+      padding: 16px 24px;
+      background: #fefce8;
+      border-bottom: 1px solid #fef08a;
+    }
+
+    .warnings-section__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #854d0e;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .warnings-section__title::before { content: "⚠️"; font-size: 16px; }
+
+    .warnings-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 6px;
+      border-left: 3px solid;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #fff;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* ====================
+       本文
+       ==================== */
+    .page-body {
+      padding: 22px 24px 28px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #6b7280;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .card {
+      background: #f9fafb;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 14px;
+    }
+
+    .card--white {
+      background: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wide { grid-column: 1 / -1; }
+
+    label {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+      color: #111827;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+
+    textarea { resize: vertical; }
+
+    .help {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e5e7eb;
+      margin: 12px 0;
+    }
+
+    details.advanced {
+      margin-top: 12px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #374151;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+    }
+
+    details summary::-webkit-details-marker { display: none; }
+
+    details summary::after {
+      content: "▼";
+      font-size: 12px;
+      color: #6b7280;
+      transition: transform 0.2s ease;
+    }
+
+    details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .details-body {
+      padding-top: 12px;
+    }
+
+    .file-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input[type="file"] {
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actions .help {
+      margin-top: 0;
+      max-width: 520px;
+    }
+
+
+    .guide-bar{
+  margin: 14px 24px 0;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  border-radius: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.guide-bar__title{
+  font-weight: 700;
+  color: #374151;
+  white-space: nowrap;
+}
+.guide-bar__text{
+  color: #4b5563;
+  font-size: 13px;
+}
+
+
+ /* 未入力ハイライト（警告時のみ付与） */
+.field-missing input,
+.field-missing textarea,
+.field-missing select {
+  border-color: #fca5a5 !important;
+  background: #fff1f2;
+}
+
+.field-missing label::after{
+  content: "（未入力）";
+  font-weight: 700;
+  color: #b91c1c;
+  margin-left: 6px;
+  font-size: 12px;
+}
+   
+
+.csv-help{
+  margin-top: 6px;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.csv-help li{
+  margin: 2px 0;
+}
+
+
+
+@media screen and (max-width: 768px){
+  .guide-bar{ margin: 12px 16px 0; flex-direction: column; align-items: stretch; }
+}
+
+
+
+    /* ====================
+       レスポンシブ
+       ==================== */
+    @media screen and (max-width: 768px) {
+      body { padding: 0; }
+      .container { border-radius: 0; }
+      .page-body { padding: 18px 16px 22px; }
+      .screen-header { padding: 12px 16px; }
+      .grid { grid-template-columns: 1fr; }
+      .actions { justify-content: stretch; }
+      .actions .btn { width: 100%; justify-content: center; }
+      .actions .help { max-width: none; }
+    }
+  </style>
+</head>
+
+
+
+
+
+
+
+
+
+<body>
+  <div class="container">
+
+    <header class="screen-header">
+      <div class="screen-header__left">
+        <div class="screen-header__title">CSVアップロード</div>
+        <div class="screen-header__desc">明細CSVから見積書を作成します</div>
+      </div>
+
+      <div class="screen-header__actions">
+        <a href="/template/items.csv" download class="btn btn--ghost btn-icon btn-icon--download">
+          明細CSVテンプレDL
+        </a>
+      </div>
+    </header>
+
+    <div class="guide-bar">
+  <div class="guide-bar__title">使い方</div>
+  <div class="guide-bar__text">
+    明細CSVを選択し、宛名・件名を入力して送信してください。送信後はプレビューで確認し、PDFを生成できます。
+  </div>
+</div>
+
+
+    {% if ui_warnings and (ui_warnings|length > 0) %}
+      <section class="warnings-section">
+        <div class="warnings-section__title">入力内容に関する確認事項</div>
+        <ul class="warnings-list">
+          {% for w in ui_warnings %}
+            <li class="alert">{{ w }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <main class="page-body">
+
+      <form action="/upload" method="post" enctype="multipart/form-data">
+
+        <div class="section-title">ヘッダ（見積情報）</div>
+        <section class="card card--white">
+          <div class="grid">
+            <div class="row" data-required="1" data-label="宛名（to_name）">
+  <label>宛名（to_name）</label>
+  <input type="text" name="to_name"
+         placeholder="例）〇〇株式会社"
+         value="{{ (form_data.get('to_name') or '') | e }}">
+            </div>
+
+            <div class="row">
+              <label>敬称（to_honorific）</label>
+              <input type="text" name="to_honorific"
+                     placeholder="例）御中 / 様"
+                     value="{{ (form_data.get('to_honorific') or '') | e }}">
+            </div>
+
+            <div class="row wide" data-required="1" data-label="件名（subject）">
+  <label>件名（subject）</label>
+  <input type="text" name="subject"
+         placeholder="例）御見積の件"
+         value="{{ (form_data.get('subject') or '') | e }}">
+</div>
+
+
+            <div class="row">
+              <label>見積日（issue_date）</label>
+              <input type="date" name="issue_date"
+                     value="{{ (form_data.get('issue_date') or '') | e }}">
+              <div class="help">未入力の場合はシステム側の扱いに従います</div>
+            </div>
+
+            <div class="row">
+              <label>有効期限（valid_until）</label>
+              <input type="date" name="valid_until"
+                     value="{{ (form_data.get('valid_until') or '') | e }}">
+            </div>
+
+            <div class="row wide">
+              <label>備考・条件（notes）</label>
+              <textarea name="notes" rows="4"
+                        placeholder="例）納期：要相談&#10;支払条件：月末締め翌月末&#10;有効期限：発行日より30日">{{ (form_data.get('notes') or '') | e }}</textarea>
+              <div class="help">備考はPDF下部に表示されます（長文はページ分割される場合があります）</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <details class="advanced">
+            <summary>詳細設定（任意）</summary>
+            <div class="details-body">
+              <div class="grid">
+                <div class="row">
+                  <label>発行元 会社名（from_name）</label>
+                  <input type="text" name="from_name"
+                         placeholder="例）aakkiiii株式会社"
+                         value="{{ (form_data.get('from_name') or '') | e }}">
+                </div>
+
+                <div class="row">
+                  <label>部署（from_dept）</label>
+                  <input type="text" name="from_dept"
+                         placeholder="例）営業部"
+                         value="{{ (form_data.get('from_dept') or '') | e }}">
+                </div>
+
+                <div class="row">
+                  <label>担当者（from_staff）</label>
+                  <input type="text" name="from_staff"
+                         placeholder="例）山田 太郎"
+                         value="{{ (form_data.get('from_staff') or '') | e }}">
+                </div>
+
+                <div class="row">
+                  <label>支払条件（payment_terms）</label>
+                  <input type="text" name="payment_terms"
+                         placeholder="例）月末締め翌月末払い"
+                         value="{{ (form_data.get('payment_terms') or '') | e }}">
+                </div>
+
+                <div class="row wide">
+                  <label>住所（from_address）</label>
+                  <input type="text" name="from_address"
+                         placeholder="例）〒460-0000 愛知県名古屋市中区..."
+                         value="{{ (form_data.get('from_address') or '') | e }}">
+                </div>
+
+                <div class="row">
+                  <label>Email（from_email）</label>
+                  <input type="text" name="from_email"
+                         placeholder="例）example@example.com"
+                         value="{{ (form_data.get('from_email') or '') | e }}">
+                </div>
+
+                <div class="row">
+                  <label>TEL（from_phone）</label>
+                  <input type="text" name="from_phone"
+                         placeholder="例）052-xxx-xxxx"
+                         value="{{ (form_data.get('from_phone') or '') | e }}">
+                </div>
+
+                <div class="row wide">
+                  <label>その他（任意）（other_notes）</label>
+                  <textarea name="other_notes" rows="3"
+                            placeholder="例）納期：◯月◯日 / 振込先：◯◯銀行 ...">{{ (form_data.get('other_notes') or '') | e }}</textarea>
+                  <div class="help">入力がある場合のみPDFに表示されます</div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <div class="section-title">明細CSV</div>
+        <section class="card card--white">
+          <div class="file-box">
+            <div class="row" data-required="1" data-label="明細CSVファイル">
+  <label>CSVファイル（.csv）</label>
+  <input type="file" name="file" accept=".csv" />
+</div>
+<div class="help">CSV列: item_name,quantity,unit_price,unit,note</div>
+<ul class="csv-help">
+  <li><strong>item_name</strong>：品目名（例：Webサイト制作）</li>
+  <li><strong>quantity</strong>：数量（数値のみ / 例：2）</li>
+  <li><strong>unit_price</strong>：単価（数値のみ / ¥ や , は入れない / 例：12000）</li>
+  <li><strong>unit</strong>：単位（例：式、時間、個）</li>
+  <li><strong>note</strong>：備考（任意）</li>
+</ul>
+
+<div class="help" id="fileNameHint">未選択</div>
+<script>
+  (function(){
+    const input = document.querySelector('input[type="file"][name="file"]');
+    const hint = document.getElementById("fileNameHint");
+    if(!input || !hint) return;
+
+    input.addEventListener("change", () => {
+      hint.textContent = (input.files && input.files[0]) ? `選択中：${input.files[0].name}` : "未選択";
+    });
+  })();
+</script>
+
+
+              
+            </div>
+          </div>
+        </section>
+
+        <div class="actions">
+          <div class="help">送信後、プレビュー画面で内容を確認してPDFを生成できます。</div>
+          <button class="btn btn--primary btn-icon btn-icon--submit" type="submit">プレビューへ</button>
+        </div>
+
+      </form>
+
+    </main>
+  </div>
+
+
+{# ============================
+   CSV warnings (upload screen)
+   ============================ #}
+
+<section id="csvWarnSection" class="warnings-section"
+         {% if not warnings or (warnings|length == 0) %}hidden{% endif %}>
+  <div class="warnings-section__title">CSVの読み取り時に以下の補正・注意がありました</div>
+
+  <ul id="csvWarnList" class="warnings-list">
+    {# サーバ描画（非AJAX時 / 初期表示用） #}
+    {% if warnings and (warnings|length > 0) %}
+      {% for w in warnings %}
+        {% set cls = "alert--info" %}
+        {% set label = "情報" %}
+
+        {% if "[確認推奨]" in w %}
+          {% set cls = "alert--warn" %}
+          {% set label = "確認推奨" %}
+        {% elif "[修正推奨]" in w %}
+          {% set cls = "alert--danger" %}
+          {% set label = "修正推奨" %}
+        {% elif "[情報]" in w %}
+          {% set cls = "alert--info" %}
+          {% set label = "情報" %}
+        {% endif %}
+
+        {% set text = w
+          | replace('[情報]', '')
+          | replace('[確認推奨]', '')
+          | replace('[修正推奨]', '')
+        %}
+
+        <li class="alert {{ cls }}">
+          <span class="alert__label">[{{ label }}]</span>{{ text | trim }}
+        </li>
+      {% endfor %}
+    {% endif %}
+  </ul>
+</section>
+
+
+<script>
+  function renderCsvWarnings(warnings){
+  const sec = document.getElementById("csvWarnSection");
+  const list = document.getElementById("csvWarnList");
+  if(!sec || !list) return;
+
+  list.innerHTML = "";
+
+  if(!warnings || warnings.length === 0){
+    sec.hidden = true;
+    return;
+  }
+
+  warnings.forEach(w=>{
+    let cls = "alert--info";
+    let label = "情報";
+
+    if (w.includes("[修正推奨]")) { cls = "alert--danger"; label = "修正推奨"; }
+    else if (w.includes("[確認推奨]")) { cls = "alert--warn"; label = "確認推奨"; }
+    else if (w.includes("[情報]")) { cls = "alert--info"; label = "情報"; }
+
+    const text = w
+      .replace("[情報]", "")
+      .replace("[確認推奨]", "")
+      .replace("[修正推奨]", "")
+      .trim();
+
+    const li = document.createElement("li");
+    li.className = `alert ${cls}`;
+
+    const span = document.createElement("span");
+    span.className = "alert__label";
+    span.textContent = `[${label}]`;
+
+    li.appendChild(span);
+    li.appendChild(document.createTextNode(text));
+
+    list.appendChild(li);
+  });
+
+  sec.hidden = false;
+}
+
+</script>
+
+
+
+
+<!-- ★常設（最初はhidden） -->
+<div id="uploadWarnBackdrop" class="modal-backdrop" hidden></div>
+
+<div id="uploadWarnModal" class="modal" role="dialog" aria-modal="true" hidden>
+  <div class="modal__panel">
+    <div class="modal__header">
+      <div class="modal__icon">⚠️</div>
+      <div>
+        <div class="modal__title">修正推奨の警告があります</div>
+        <div class="modal__subtitle">
+          このまま進むと、金額が0扱いになる・一部明細が見積に含まれない可能性があります。
+        </div>
+      </div>
+      <button type="button" class="modal__close" aria-label="閉じる" onclick="closeUploadWarnModal()">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div class="modal__section-title">修正が必要な箇所（抜粋）</div>
+      <!-- ★ここにJSで流し込む -->
+      <ul class="modal__list" id="uploadFixList"></ul>
+
+      <div class="modal__section-title" style="margin-top:14px;">修正のポイント</div>
+      <ul class="modal__list">
+        <li>数量・単価：数字として読める形式に（例：1000 / 1,000 / ¥1000）</li>
+        <li>品目：空欄だとその行は明細に含まれません</li>
+      </ul>
+
+      <div class="modal__hint">
+        ※ CSVを修正して再アップロードするのがおすすめです。
+      </div>
+    </div>
+
+    <div class="modal__footer">
+      <a class="btn btn--ghost" href="/template/items.csv" style="margin-right:auto;">
+        明細CSVテンプレDL
+      </a>
+
+      <button type="button" class="btn btn--ghost" onclick="closeUploadWarnModal()">キャンセル</button>
+
+      <form method="post" id="uploadContinueForm" style="margin:0;">
+        <button type="submit" class="btn btn--danger">それでもプレビューへ</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<script>
+function closeUploadWarnModal(){
+  const b = document.getElementById("uploadWarnBackdrop");
+  const m = document.getElementById("uploadWarnModal");
+  if(b) b.hidden = true;
+  if(m) m.hidden = true;
+}
+
+function openUploadFixModal(pendingId, fixWarnings){
+  const list = document.getElementById("uploadFixList");
+  if(list){
+    list.innerHTML = "";
+    (fixWarnings || []).forEach(w=>{
+      const li = document.createElement("li");
+      li.textContent = (w || "").replace("[修正推奨]", "").trim();
+      list.appendChild(li);
+    });
+  }
+
+  const form = document.getElementById("uploadContinueForm");
+  if(form){
+    form.action = `/upload/continue/${pendingId}`;
+  }
+
+  document.getElementById("uploadWarnBackdrop").hidden = false;
+  document.getElementById("uploadWarnModal").hidden = false;
+}
+</script>
+
+
+
+
+
+
+{# 必須級未入力モーダル（JSで開く） #}
+<div id="reqModalBackdrop" class="modal-backdrop" hidden></div>
+
+<div id="reqModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
+  <div class="modal__panel">
+    <div class="modal__header">
+      <div class="modal__icon">📝</div>
+      <div>
+        <div id="reqModalTitle" class="modal__title">必須級の項目が未入力です</div>
+        <div class="modal__subtitle">未入力のまま進むと、見積書として不完全になる可能性があります。</div>
+      </div>
+      <button type="button" class="modal__close" aria-label="閉じる" onclick="closeReqModal()">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div class="modal__section-title">未入力項目</div>
+      <ul id="reqModalList" class="modal__list"></ul>
+      <div class="modal__hint">※ 入力欄はハイライトされています。</div>
+    </div>
+
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" onclick="closeReqModal()">戻って入力する</button>
+      <button type="button" id="reqProceedBtn" class="btn btn--danger" onclick="proceedSubmit()">
+  それでもプレビューへ
+</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+{% if not is_pdf %}
+<style>
+  .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 2147483646; /* ★最大級に */
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 2147483647; /* ★最大級に */
+  padding: 16px;
+}
+
+.modal-backdrop { pointer-events: auto; }
+.modal { pointer-events: none; }
+.modal__panel { pointer-events: auto; }
+
+
+  .modal__panel {
+    width: min(720px, 100%);
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+    overflow: hidden;
+      position: relative;       /* ★念のため */
+  pointer-events: auto;     /* ★クリックを確実に拾う */
+  }
+  .modal__header {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid #eef2f7;
+  }
+  .modal__icon { font-size: 22px; line-height: 1; margin-top: 2px; }
+  .modal__title { font-weight: 700; font-size: 16px; }
+  .modal__subtitle { margin-top: 4px; font-size: 13px; color: #6b7280; }
+  .modal__close {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #6b7280;
+  }
+  .modal__body { padding: 14px 16px 16px; }
+  .modal__section-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .modal__list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .modal__hint { margin-top: 10px; font-size: 12px; color: #6b7280; }
+  .modal__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid #eef2f7;
+    background: #fafafa;
+  }
+
+  /* dangerボタン（既存btnに合わせて調整OK） */
+  .btn--danger {
+    background: #ef4444;
+    color: #fff;
+    border: 1px solid #ef4444;
+  }
+  .btn--ghost {
+    background: #fff;
+    border: 1px solid #d1d5db;
+  }
+
+/* hidden を絶対に勝たせる（モーダル系の鉄板） */
+[hidden] { display: none !important; }
+
+
+
+</style>
+{% endif %}
+
+
+
+<script>
+(function(){
+  const form = document.querySelector("form");
+  if(!form) return;
+
+  let _pendingSubmit = false;
+
+  function getValue(input){
+    if(!input) return "";
+    if(input.type === "file") return (input.files && input.files.length > 0) ? "__HAS_FILE__" : "";
+    return (input.value || "").trim();
+  }
+
+  // ★追加：AJAX送信本体
+  async function postAjax(){
+    const fd = new FormData(form);
+    const res = await fetch("/upload?ajax=1", { method: "POST", body: fd });
+
+    // CSV未選択などで400
+    if(!res.ok){
+      const data = await res.json().catch(()=>null);
+      // ここは簡単にalertでもいいし、ui_warnings欄に差し込みでもOK
+      alert((data && data.ui_warnings && data.ui_warnings.join("\n")) || "送信に失敗しました");
+      return;
+    }
+
+    const data = await res.json();
+
+    if(data.type === "OK"){
+      window.location.href = `/preview/${data.upload_id}`;
+      return;
+    }
+
+    if(data.type === "FIX_RECOMMENDED"){
+      // ★ここで「修正推奨モーダル」を表示（HTMLのfix_warnings埋め込みじゃなくJSで差し込む）
+      renderCsvWarnings(data.warnings || []);
+      openUploadFixModal(data.pending_upload_id, data.fix_warnings);
+      return;
+    }
+  }
+
+  function openReqModal(items){
+    const list = document.getElementById("reqModalList");
+    list.innerHTML = "";
+    (items || []).forEach(t => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      list.appendChild(li);
+    });
+
+    // CSV未選択なら「それでも」を消す（あなたのままでOK）
+    const proceedBtn = document.getElementById("reqProceedBtn");
+    const hasCsvMissing = (items || []).some(t => t.includes("明細CSV"));
+    if (proceedBtn) proceedBtn.hidden = hasCsvMissing;
+
+    document.getElementById("reqModalBackdrop").hidden = false;
+    document.getElementById("reqModal").hidden = false;
+
+    document.addEventListener("keydown", onKeydown);
+  }
+
+  function closeReqModal(){
+    document.getElementById("reqModalBackdrop").hidden = true;
+    document.getElementById("reqModal").hidden = true;
+    document.removeEventListener("keydown", onKeydown);
+  }
+
+  function onKeydown(e){
+    if(e.key === "Escape") closeReqModal();
+  }
+
+  // 「それでもプレビューへ」押下時：従来は form.submit() → ★AJAXへ
+  window.proceedSubmit = function(){
+    _pendingSubmit = true;
+    closeReqModal();
+    postAjax();
+  };
+
+  window.closeReqModal = closeReqModal;
+
+  document.addEventListener("click", (e) => {
+    const backdrop = document.getElementById("reqModalBackdrop");
+    if (!backdrop || backdrop.hidden) return;
+    if (e.target === backdrop) closeReqModal();
+  });
+
+  // ★重要：通常submitを止めてAJAX送信に切替
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+
+    // 2回目（ユーザーが「それでも」押した後）でもAJAXで送る
+    // （_pendingSubmit 判定はもう不要になるが、残してもOK）
+
+    document.querySelectorAll(".field-missing").forEach(el => el.classList.remove("field-missing"));
+
+    const missing = [];
+    const requiredEls = form.querySelectorAll("[data-required='1']");
+    requiredEls.forEach(el => {
+      const input = el.querySelector("input, textarea, select");
+      const v = getValue(input);
+      if(!v){
+        el.classList.add("field-missing");
+        missing.push(el.getAttribute("data-label") || "必須項目");
+      }
+    });
+
+    if(missing.length > 0){
+      const first = form.querySelector(".field-missing");
+      if(first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+      openReqModal(missing);
+      return;
+    }
+
+    // 未入力がなければそのままAJAX送信
+    postAjax();
+  });
+
+})();
+</script>
+
+
+
+
+</body>
+</html>
+
+

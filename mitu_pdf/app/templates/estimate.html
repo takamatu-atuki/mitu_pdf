@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>見積書</title>
+  <style>
+    /* ====================
+       基本設定
+       ==================== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f7fa;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* ====================
+       画面ヘッダー（画面表示のみ）
+       ==================== */
+    .screen-header {
+      background: #fff;
+      border-bottom: 1px solid #e1e4e8;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .screen-header__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+    }
+
+    .link-back {
+      font-size: 13px;
+      text-decoration: none;
+      color: #374151;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+    .link-back:hover { text-decoration: underline; opacity: 1; }
+
+    .screen-header__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #24292e;
+      white-space: nowrap;
+    }
+
+    .screen-header__actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* ====================
+       ボタン
+       ==================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn--primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .btn--primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .btn--ghost {
+      background: #fff;
+      color: #4b5563;
+      border-color: #d1d5db;
+    }
+    .btn--ghost:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    .btn--disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      border-color: #e5e7eb;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-icon::before { font-size: 16px; }
+    .btn-icon--download::before { content: "⬇"; }
+    .btn-icon--pdf::before { content: "📄"; }
+
+    /* ====================
+       警告エリア（画面表示のみ）
+       ==================== */
+    .warnings-section {
+      padding: 16px 24px;
+      background: #fefce8;
+      border-bottom: 1px solid #fef08a;
+    }
+
+    .warnings-section__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #854d0e;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .warnings-section__title::before { content: "⚠️"; font-size: 16px; }
+
+    .warnings-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 6px;
+      border-left: 3px solid;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    /* 🔵 情報 */
+    .alert--info {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    /* 🟡 確認推奨 */
+    .alert--warn {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* 🔴 修正推奨 */
+    .alert--danger {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .alert__label {
+      font-weight: 700;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+
+    /* ====================
+       見積書本体
+       ==================== */
+    .estimate-body { padding: 32px 24px 28px; }
+
+    .estimate-title {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 8px;
+    }
+
+    .estimate-subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 26px;
+    }
+
+    .header-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    .header-card {
+      background: #f9fafb;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .header-card__title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b7280;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .header-table th {
+      text-align: left;
+      padding: 6px 10px 6px 0;
+      color: #6b7280;
+      font-weight: 600;
+      width: 110px;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    .header-table td {
+      padding: 6px 0;
+      color: #111827;
+      vertical-align: top;
+    }
+
+    .to-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 14px 0 4px;
+      color: #111827;
+    }
+
+    .subject-section {
+      margin: 14px 0 18px;
+      padding: 14px 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .subject-label {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .subject-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    /* 明細テーブル */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+      border: 1px solid #e5e7eb;
+    }
+    .items-table th, .items-table td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 10px;
+      vertical-align: top;
+    }
+    .items-table th {
+      background: #f3f4f6;
+      font-weight: 700;
+      color: #374151;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .items-table tr:last-child td { border-bottom: none; }
+
+    .num { text-align: right; white-space: nowrap; }
+    .center { text-align: center; }
+    .nowrap { white-space: nowrap; }
+
+    
+
+
+.items-table th:nth-child(2),
+.items-table td:nth-child(2) { width: 150px; }   /* 数量 */
+
+
+
+
+
+    /* 合計 */
+    .totals-section {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .totals-table {
+      width: 360px;
+      border-collapse: collapse;
+      border: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+    .totals-table td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 12px;
+    }
+    .totals-table tr:last-child td { border-bottom: none; }
+    .totals-table td.key { background: #f9fafb; color: #374151; font-weight: 700; width: 55%; }
+    .totals-table td.val { text-align: right; white-space: nowrap; }
+    .totals-table tr.grand td { background: #f3f4f6; font-weight: 800; font-size: 14px; }
+
+    /* 備考 */
+    .notes-section {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    .notes-section__title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #6b7280;
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+    .notes-section__text {
+      font-size: 13px;
+      color: #111827;
+      white-space: pre-wrap;
+      line-height: 1.7;
+    }
+
+    .page-footer {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 12px;
+      padding: 14px 0 2px;
+      margin-top: 18px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+
+    .empty-dash { color: #9ca3af; }
+
+
+/* 編集フォームのカード */
+.edit-box {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+}
+
+.edit-box > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.edit-box > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* フォーム2カラム */
+.form-grid {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 10px 12px;
+  align-items: center;
+}
+
+/* 入力の見栄え */
+.form-grid input,
+.form-grid textarea {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.form-grid textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+
+
+
+
+/* スマホでは1カラム */
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ボタン行 */
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+
+
+
+
+
+    /* ====================
+       印刷 / PDF 用（画面UIは消す）
+       ==================== */
+    @media print {
+      @page { margin: 5mm 8mm 5mm 8mm; }
+  body { margin: 0 !important; }
+  
+  body { background: #fff; padding: 0; }
+  .container { box-shadow: none; border-radius: 0; }
+  .screen-header, .warnings-section { display: none !important; }
+
+  .estimate-body { padding: 0mm 0mm !important; }
+
+  .estimate-title {
+    font-size: 20pt !important;
+    margin-bottom: 4mm !important;
+  }
+
+  .estimate-subtitle {
+    margin-bottom: 6mm !important;
+  }
+
+  .header-grid { gap: 12px; margin-bottom: 10px; }
+  .header-card { padding: 12px; }
+  .header-table { font-size: 12px; }
+  .header-table th { width: 96px; padding-right: 8px; }
+
+  .items-table,
+  .items-table th,
+  .items-table td,
+  .totals-table,
+  .totals-table td {
+    border-color: #999 !important;
+  }
+  
+
+  .totals-table tr.grand td { font-size: 15px !important; }
+  .to-name{
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    margin: 6mm 0 2mm !important;
+    padding-bottom: 2mm !important;
+    border-bottom: 1px solid #333 !important;
+  }
+  .subject-section{
+    margin-top: 4mm !important;
+  }
+
+  .quote-amount{
+    font-size: 14pt !important;
+    font-weight: 800 !important;
+    margin: 4mm 0 6mm !important;
+  }
+
+   .notes-section { 
+    break-inside: avoid;
+    page-break-inside: avoid;
+     margin-top: 4mm !important;
+    padding: 8px 10px !important;
+  }
+  .notes-section__title { margin-bottom: 4px !important; }
+  .page-footer { margin-top: 6mm !important; }
+
+  .items-table th { background: #eee !important; }
+}
+
+
+
+ /* (2) 合計ブロックは分割させない */
+  .totals-section,
+  .totals-table,
+  .totals-table tr,
+  .totals-table .grand {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* (1) 備考・その他：見出しだけ残るのを防ぐ（セクション単位で次ページへ送る） */
+  .notes-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* さらに “見出しだけ” を強く防ぐ（タイトル行を次行と一体化） */
+  .notes-section__title {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* 合計→備考の流れも変になりやすいので、備考があるなら合計と備考の間で切れにくくする */
+  .totals-section {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* 発行元カードなども分割されるとダサいのでついでに保護（安全） */
+  .header-grid,
+  .header-card,
+  .subject-section,
+  .quote-amount,
+  .to-name {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* フッター単独で次ページに行くのを防ぐ（ちょい効く） */
+  .page-footer {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+
+
+
+    /* ====================
+       レスポンシブ
+       ==================== */
+    @media screen and (max-width: 768px) {
+    body { padding: 0; }
+    .container { border-radius: 0; }
+    .header-grid { grid-template-columns: 1fr; }
+    .estimate-body { padding: 22px 16px; }
+    .totals-table { width: 100%; }
+    .screen-header { padding: 12px 16px; }
+}
+
+  </style>
+</head>
+
+{% macro show_or_dash(val, is_pdf) -%}
+  {%- if val -%}
+    {{ val }}
+  {%- else -%}
+    {%- if not is_pdf -%}<span class="empty-dash">—</span>{%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+
+<body>
+  {# ============================
+     view flags / derived state
+     ============================ #}
+  {% set is_pdf = is_pdf|default(false) %}
+
+  {# 修正推奨があるか（PDF出力前の確認用） #}
+  {% set ns = namespace(has_danger=false) %}
+  {% if warnings %}
+    {% for w in warnings %}
+      {% if "[修正推奨]" in w %}
+        {% set ns.has_danger = true %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  <div class="container">
+
+    {# ============================
+       top navigation & actions (screen only)
+       ============================ #}
+{% if not is_pdf %}
+<header class="screen-header">
+  <div class="screen-header__left">
+    <a class="link-back" href="/upload">← CSVアップロード画面に戻る</a>
+    <div class="screen-header__title">見積書プレビュー</div>
+  </div>
+
+  <div class="screen-header__actions">
+    <a href="/template/items.csv" class="btn btn--ghost btn-icon btn-icon--download">
+      明細CSVテンプレDL
+    </a>
+
+    {% if upload_id %}
+      <a href="/pdf/{{ upload_id }}"
+         target="_blank"
+         class="btn btn--primary btn-icon btn-icon--pdf"
+         data-has-danger="{{ 1 if ns.has_danger else 0 }}"
+         onclick="confirmPdfFromEl(this); return false;">
+        この見積をPDF出力
+      </a>
+    {% else %}
+      <span class="btn btn--disabled btn-icon btn-icon--pdf" aria-disabled="true"
+            title="CSVをアップロードしてプレビューが表示されたらPDF出力できます">
+        この見積をPDF出力
+      </span>
+    {% endif %}
+  </div>
+</header>
+{% endif %}
+
+
+
+
+
+    {% if upload_id and not is_pdf %}
+  <details class="edit-box" style="margin-top: 12px;">
+    <summary class="btn btn--secondary">ヘッダ情報を編集</summary>
+
+    <form action="/update/{{ upload_id }}" method="post" style="margin-top: 12px;">
+      <div class="form-grid">
+        <label>宛名（会社名等）</label>
+        <input name="to_name" value="{{ form_data.get('to_name','') }}" placeholder="例）株式会社〇〇">
+
+        <label>敬称</label>
+        <input name="to_honorific" value="{{ form_data.get('to_honorific','') }}" placeholder="例）御中">
+
+        <label>件名</label>
+        <input name="subject" value="{{ form_data.get('subject','') }}" placeholder="例）御見積">
+
+        <label>見積日</label>
+        <input name="issue_date" value="{{ form_data.get('issue_date','') }}" placeholder="例）2026-01-19">
+
+        <label>有効期限</label>
+        <input name="valid_until" value="{{ form_data.get('valid_until','') }}" placeholder="例）2026-02-19">
+
+        <label>発行元（会社名）</label>
+        <input name="from_name" value="{{ form_data.get('from_name','') }}" placeholder="例）株式会社サンプル">
+
+        <label>住所</label>
+        <input name="from_address" value="{{ form_data.get('from_address','') }}" placeholder="例）〒000-0000 …">
+
+        <label>Email</label>
+        <input name="from_email" value="{{ form_data.get('from_email','') }}" placeholder="info@example.com">
+
+        <label>TEL</label>
+        <input name="from_phone" value="{{ form_data.get('from_phone','') }}" placeholder="03-0000-0000">
+
+        <label>支払条件</label>
+        <input name="payment_terms" value="{{ form_data.get('payment_terms','') }}" placeholder="例）月末締め翌月末払い">
+
+        <label>部署</label>
+        <input name="from_dept" value="{{ form_data.get('from_dept','') }}">
+
+        <label>担当</label>
+        <input name="from_staff" value="{{ form_data.get('from_staff','') }}">
+
+        <label>その他</label>
+        <textarea name="other_notes">{{ form_data.get('other_notes','') }}</textarea>
+
+        <label>備考・条件（フッター）</label>
+        <textarea name="notes">{{ form_data.get('notes','') }}</textarea>
+      </div>
+
+      <div class="form-actions">
+  <button type="submit" class="btn btn--primary">更新して再プレビュー</button>
+</div>
+    </form>
+  </details>
+{% endif %}
+
+
+
+
+    {# ============================
+       warnings (screen only)
+       ============================ #}
+    {% if not is_pdf and warnings and (warnings|length > 0) %}
+      <section class="warnings-section">
+        <div class="warnings-section__title">CSVの読み取り時に以下の補正・注意がありました</div>
+        <ul class="warnings-list">
+          {% for w in warnings %}
+            {% set cls = "alert--info" %}
+            {% set label = "情報" %}
+
+            {% if "[確認推奨]" in w %}
+              {% set cls = "alert--warn" %}
+              {% set label = "確認推奨" %}
+            {% elif "[修正推奨]" in w %}
+              {% set cls = "alert--danger" %}
+              {% set label = "修正推奨" %}
+            {% elif "[情報]" in w %}
+              {% set cls = "alert--info" %}
+              {% set label = "情報" %}
+            {% endif %}
+
+            {% set text = w
+  | replace('[情報]', '')
+  | replace('[確認推奨]', '')
+  | replace('[修正推奨]', '')
+%}
+
+<li class="alert {{ cls }}">
+  <span class="alert__label">[{{ label }}]</span>{{ text | trim }}
+</li>
+
+
+
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    {# ============================
+   ui_warnings (screen only)
+   ============================ #}
+{% if not is_pdf and ui_warnings and (ui_warnings|length > 0) %}
+  <section class="warnings-section">
+    <div class="warnings-section__title">入力内容に関する確認事項</div>
+    <ul class="warnings-list">
+      {% for w in ui_warnings %}
+        <li class="alert alert--warn">
+          <span class="alert__label">[確認]</span>{{ w }}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+
+    {# ============================
+       estimate content
+       ============================ #}
+    <main class="estimate-body">
+      <div class="estimate-title">見積書</div>
+      <div class="estimate-subtitle">下記の通りお見積り申し上げます。</div>
+
+      <section class="header-grid">
+        <div class="header-card">
+<div class="header-card__title">見積情報</div>
+<table class="header-table">
+  {% if header.estimate_no or not is_pdf %}
+  <tr>
+    <th>見積番号</th>
+    <td>{{ show_or_dash(header.estimate_no, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.issue_date or not is_pdf %}
+  <tr>
+    <th>見積日</th>
+    <td>{{ show_or_dash(header.issue_date, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.valid_until or not is_pdf %}
+  <tr>
+    <th>有効期限</th>
+    <td>{{ show_or_dash(header.valid_until, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.payment_terms or not is_pdf %}
+  <tr>
+    <th>支払条件</th>
+    <td>{{ show_or_dash(header.payment_terms, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+</table>
+
+
+        </div>
+
+        <div class="header-card">
+          <div class="header-card__title">発行元</div>
+<table class="header-table">
+  {% if header.from_name or not is_pdf %}
+  <tr>
+    <th>会社名</th>
+    <td>{{ show_or_dash(header.from_name, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.from_dept or not is_pdf %}
+  <tr>
+    <th>部署</th>
+    <td>{{ show_or_dash(header.from_dept, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.from_staff or not is_pdf %}
+  <tr>
+    <th>担当</th>
+    <td>{{ show_or_dash(header.from_staff, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.from_address or not is_pdf %}
+  <tr>
+    <th>住所</th>
+    <td>{{ show_or_dash(header.from_address, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.from_email or not is_pdf %}
+  <tr>
+    <th>Email</th>
+    <td>{{ show_or_dash(header.from_email, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+
+  {% if header.from_phone or not is_pdf %}
+  <tr>
+    <th>TEL</th>
+    <td>{{ show_or_dash(header.from_phone, is_pdf) }}</td>
+  </tr>
+  {% endif %}
+</table>
+
+
+        </div>
+      </section>
+
+      <div class="to-name">{{ header.to_name }} {{ header.to_honorific }}</div>
+
+      <section class="subject-section">
+        <div class="subject-line">件名：{{ header.subject }}</div>
+      </section>
+
+      <div class="quote-amount">見積金額：{{ totals.total_fmt }}</div>
+
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th class="center nowrap" style="width: 52px;">No</th>
+            <th>品目</th>
+            <th class="num nowrap" style="width: 90px;">数量</th>
+            <th class="center nowrap" style="width: 70px;">単位</th>
+            <th class="num nowrap" style="width: 110px;">単価</th>
+            <th class="num nowrap" style="width: 120px;">金額</th>
+            <th style="width: 200px;">備考</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+          <tr>
+            <td class="center">{{ loop.index }}</td>
+            <td>{{ it.item_name }}</td>
+            <td class="num">{{ it.quantity }}</td>
+            <td class="center">{{ it.unit }}</td>
+            <td class="num">{{ it.unit_price_fmt }}</td>
+            <td class="num">{{ it.amount_fmt }}</td>
+            <td>{{ show_or_dash(it.note, is_pdf) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="totals-section">
+        <table class="totals-table">
+          <tr>
+            <td class="key">小計</td>
+            <td class="val">{{ totals.subtotal_fmt }}</td>
+          </tr>
+          <tr>
+            <td class="key">消費税（{{ totals.tax_rate }}%）</td>
+            <td class="val">{{ totals.tax_fmt }}</td>
+          </tr>
+          <tr class="grand">
+            <td class="key">合計（税込）</td>
+            <td class="val">{{ totals.total_fmt }}</td>
+          </tr>
+        </table>
+      </div>
+
+      {% if footer.notes or not is_pdf %}
+<section class="notes-section">
+  <div class="notes-section__title">備考・条件</div>
+  <div class="notes-section__text">{{ show_or_dash(footer.notes, is_pdf) }}</div>
+</section>
+{% endif %}
+
+      {% if header.other_notes or not is_pdf %}
+<section class="notes-section">
+  <div class="notes-section__title">その他</div>
+  <div class="notes-section__text">{{ show_or_dash(header.other_notes, is_pdf) }}</div>
+</section>
+{% endif %}
+
+
+
+      <div class="page-footer">Generated by MitsuPDF (MVP)</div>
+    </main>
+  </div>
+
+
+
+<!-- ============================
+     429 modal (screen only)
+     ============================ -->
+<div id="busyModalBackdrop" class="modal-backdrop" hidden></div>
+
+<div id="busyModal" class="modal" role="dialog" aria-modal="true" hidden>
+  <div class="modal__panel">
+    <div class="modal__header">
+      <div class="modal__icon">⏳</div>
+      <div>
+        <div class="modal__title">PDFを生成中です</div>
+        <div class="modal__subtitle">完了まで少し待ってから、もう一度お試しください。</div>
+      </div>
+      <button type="button" class="modal__close" aria-label="閉じる" onclick="closeBusyModal()">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div class="modal__hint">
+        連続でPDFを出力すると処理が重くなるため、一時的に制限しています。
+      </div>
+    </div>
+
+    <div class="modal__footer">
+      <button type="button" class="btn btn--primary" onclick="closeBusyModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+{% if not is_pdf %}
+<div id="pdfModalBackdrop" class="modal-backdrop" hidden></div>
+
+<div id="pdfModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+  <div class="modal__panel">
+    <div class="modal__header">
+      <div class="modal__icon">⚠️</div>
+      <div>
+        <div id="pdfModalTitle" class="modal__title">修正推奨の警告があります</div>
+        <div class="modal__subtitle">このままPDFを出力すると内容に不備がある可能性があります。</div>
+      </div>
+      <button type="button" class="modal__close" aria-label="閉じる" onclick="closePdfModal()">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div class="modal__section-title">修正推奨（抜粋）</div>
+      <ul id="pdfModalList" class="modal__list"></ul>
+
+      <div class="modal__hint">
+        ※ 詳細は画面の警告欄をご確認ください。
+      </div>
+    </div>
+
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" onclick="closePdfModal()">キャンセル</button>
+      <button type="button" class="btn btn--danger" onclick="proceedPdfForce()">それでもPDF出力</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+
+
+
+
+{% if not is_pdf %}
+<script>
+  let _pdfForceUrl = null;
+
+  function _cleanDangerText(t) {
+    return (t || "")
+      .replace(/\[修正推奨\]\s*/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function openPdfModal(forceUrl, dangerTexts) {
+    _pdfForceUrl = forceUrl;
+
+    const list = document.getElementById("pdfModalList");
+    list.innerHTML = "";
+    (dangerTexts || []).forEach(t => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      list.appendChild(li);
+    });
+
+    document.getElementById("pdfModalBackdrop").hidden = false;
+    document.getElementById("pdfModal").hidden = false;
+
+    // Escで閉じる
+    document.addEventListener("keydown", _onPdfModalKeydown);
+  }
+
+  function closePdfModal() {
+    document.getElementById("pdfModalBackdrop").hidden = true;
+    document.getElementById("pdfModal").hidden = true;
+    _pdfForceUrl = null;
+    document.removeEventListener("keydown", _onPdfModalKeydown);
+  }
+
+  function _onPdfModalKeydown(e) {
+    if (e.key === "Escape") closePdfModal();
+  }
+
+  function proceedPdfForce() {
+    if (!_pdfForceUrl) return;
+    window.open(_pdfForceUrl, "_blank");
+    closePdfModal();
+  }
+
+async function confirmPdfFromEl(el) {
+  const hasDanger = el.dataset.hasDanger === "1";
+  const baseHref = el.getAttribute("href");
+
+  // dangerなし → 通常PDF
+  if (!hasDanger) {
+    const busy = await isPdfBusy(baseHref);
+    if (busy) {
+      openBusyModal();
+      return false;
+    }
+    window.open(baseHref, "_blank");
+    return false;
+  }
+
+  // dangerあり → 既存の確認モーダルへ
+  const url = new URL(baseHref, window.location.origin);
+  url.searchParams.set("force", "1");
+
+  const dangerTexts = Array.from(document.querySelectorAll(".alert--danger"))
+    .map(li => li.textContent)
+    .map(_cleanDangerText)
+    .filter(Boolean)
+    .slice(0, 5);
+
+  openPdfModal(url.toString(), dangerTexts);
+  return false;
+}
+
+
+  // 背景クリックで閉じる（任意）
+  document.addEventListener("click", (e) => {
+    const backdrop = document.getElementById("pdfModalBackdrop");
+    if (!backdrop || backdrop.hidden) return;
+    if (e.target === backdrop) closePdfModal();
+  });
+
+window.addEventListener("DOMContentLoaded", () => {
+  closePdfModal(); // ★ロード直後は必ず閉じる
+});
+
+
+
+function openBusyModal() {
+    const b = document.getElementById("busyModalBackdrop");
+    const m = document.getElementById("busyModal");
+    if (b) b.hidden = false;
+    if (m) m.hidden = false;
+
+    document.addEventListener("keydown", _onBusyKeydown);
+  }
+
+  function closeBusyModal() {
+    const b = document.getElementById("busyModalBackdrop");
+    const m = document.getElementById("busyModal");
+    if (b) b.hidden = true;
+    if (m) m.hidden = true;
+
+    document.removeEventListener("keydown", _onBusyKeydown);
+  }
+
+  function _onBusyKeydown(e) {
+    if (e.key === "Escape") closeBusyModal();
+  }
+
+  async function isPdfBusy(url) {
+    try {
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      return res.status === 429;
+    } catch (e) {
+      return false;
+    }
+  }
+
+
+
+
+</script>
+{% endif %}
+
+{% if not is_pdf %}
+<style>
+  .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 2147483646; /* ★最大級に */
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 2147483647; /* ★最大級に */
+  padding: 16px;
+}
+
+.modal-backdrop { pointer-events: auto; }
+.modal { pointer-events: none; }
+.modal__panel { pointer-events: auto; }
+
+
+  .modal__panel {
+    width: min(720px, 100%);
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 18px 50px rgba(0,0,0,.18);
+    overflow: hidden;
+      position: relative;       /* ★念のため */
+  pointer-events: auto;     /* ★クリックを確実に拾う */
+  }
+  .modal__header {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid #eef2f7;
+  }
+  .modal__icon { font-size: 22px; line-height: 1; margin-top: 2px; }
+  .modal__title { font-weight: 700; font-size: 16px; }
+  .modal__subtitle { margin-top: 4px; font-size: 13px; color: #6b7280; }
+  .modal__close {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #6b7280;
+  }
+  .modal__body { padding: 14px 16px 16px; }
+  .modal__section-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .modal__list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .modal__hint { margin-top: 10px; font-size: 12px; color: #6b7280; }
+  .modal__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid #eef2f7;
+    background: #fafafa;
+  }
+
+  /* dangerボタン（既存btnに合わせて調整OK） */
+  .btn--danger {
+    background: #ef4444;
+    color: #fff;
+    border: 1px solid #ef4444;
+  }
+  .btn--ghost {
+    background: #fff;
+    border: 1px solid #d1d5db;
+  }
+
+/* hidden を絶対に勝たせる（これ最強） */
+#pdfModal[hidden],
+#pdfModalBackdrop[hidden] {
+  display: none !important;
+}
+
+/* hidden を絶対に勝たせる（429用） */
+#busyModal[hidden],
+#busyModalBackdrop[hidden] {
+  display: none !important;
+}
+
+
+</style>
+{% endif %}
+
+
+
+
+
+
+
+
