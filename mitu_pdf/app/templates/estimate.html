@@ -1013,11 +1013,21 @@
     if (e.key === "Escape") closePdfModal();
   }
 
-  function proceedPdfForce() {
-    if (!_pdfForceUrl) return;
-    window.open(_pdfForceUrl, "_blank");
-    closePdfModal();
+function proceedPdfForce() {
+  if (!_pdfForceUrl) return;
+
+  const w = window.open(_pdfForceUrl, "_blank");
+  if (!w) {
+    alert("ポップアップがブロックされました。ブラウザ設定で許可してください。");
+    return;
   }
+
+  const uploadId = extractUploadIdFromPdfUrl(_pdfForceUrl);
+  if (uploadId) startPdfBusyWatch(uploadId);
+
+  closePdfModal();
+}
+
 
 async function confirmPdfFromEl(el) {
   const hasDanger = el.dataset.hasDanger === "1";
@@ -1025,14 +1035,24 @@ async function confirmPdfFromEl(el) {
 
   // dangerなし → 通常PDF
   if (!hasDanger) {
-    const busy = await isPdfBusy(baseHref);
-    if (busy) {
-      openBusyModal();
-      return false;
-    }
-    window.open(baseHref, "_blank");
+  const uploadId = extractUploadIdFromPdfUrl(baseHref);
+  const busy = uploadId ? await isPdfBusy(uploadId) : true;
+
+  if (busy) {
+    // ✅ ここを変更：単に開くだけじゃなく監視開始
+    if (uploadId) startPdfBusyWatch(uploadId);
+    else openBusyModal();
     return false;
   }
+
+  window.open(baseHref, "_blank");
+
+  // ✅ PDFを開いた直後に監視開始（生成がすぐ始まるので）
+  if (uploadId) startPdfBusyWatch(uploadId);
+
+  return false;
+}
+
 
   // dangerあり → 既存の確認モーダルへ
   const url = new URL(baseHref, window.location.origin);
@@ -1061,6 +1081,20 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 
+function extractUploadIdFromPdfUrl(pdfUrl) {
+  try {
+    const u = new URL(pdfUrl, window.location.origin);
+    // /pdf/{upload_id}
+    const parts = u.pathname.split("/").filter(Boolean);
+    const i = parts.indexOf("pdf");
+    if (i >= 0 && parts.length > i + 1) return parts[i + 1];
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+
 
 function openBusyModal() {
     const b = document.getElementById("busyModalBackdrop");
@@ -1084,19 +1118,101 @@ function openBusyModal() {
     if (e.key === "Escape") closeBusyModal();
   }
 
-  async function isPdfBusy(url) {
-    try {
-      const res = await fetch(url, {
-        method: "GET",
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      return res.status === 429;
-    } catch (e) {
-      return false;
+  async function isPdfBusy(uploadId) {
+  try {
+    const res = await fetch(`/pdf_check/${uploadId}`, {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      cache: "no-store",
+    });
+
+    // 想定外でも「忙しい扱い」にして安全側に倒す
+    if (!res.ok) return true;
+
+    const data = await res.json();
+    // サーバ実装上: { ok: true/false, busy: true/false } を返す前提
+    return Boolean(data.busy);
+  } catch (e) {
+    return true;
+  }
+}
+
+
+let _busyWatchTimer = null;
+
+function startPdfBusyWatch(uploadId, { intervalMs = 600, timeoutMs = 30000 } = {}) {
+  stopPdfBusyWatch();
+
+  const startedAt = Date.now();
+  let hasSeenBusy = false;
+
+  openBusyModal();
+
+  _busyWatchTimer = setInterval(async () => {
+    if (Date.now() - startedAt > timeoutMs) {
+      stopPdfBusyWatch();
+      closeBusyModal();
+      showToast("PDF生成状況の確認がタイムアウトしました。必要なら再度お試しください。");
+      return;
     }
+
+    const busy = await isPdfBusy(uploadId);
+
+    // 一度でも busy:true を見たら、生成開始とみなす
+    if (busy) {
+      hasSeenBusy = true;
+      return;
+    }
+
+    // まだ一度も busy:true を見ていないなら、開始待ちとして継続
+    if (!hasSeenBusy) {
+      return;
+    }
+
+    // busy:true を見たあとに false になったら完了
+    stopPdfBusyWatch();
+    closeBusyModal();
+    showToast("PDFを生成しました（別タブを確認）");
+  }, intervalMs);
+}
+
+function stopPdfBusyWatch() {
+  if (_busyWatchTimer) {
+    clearInterval(_busyWatchTimer);
+    _busyWatchTimer = null;
+  }
+}
+
+function showToast(message, ms = 3000) {
+  // 既存があれば再利用
+  let t = document.getElementById("toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    t.style.position = "fixed";
+    t.style.right = "16px";
+    t.style.bottom = "16px";
+    t.style.padding = "10px 12px";
+    t.style.borderRadius = "10px";
+    t.style.boxShadow = "0 6px 18px rgba(0,0,0,0.15)";
+    t.style.background = "#111";
+    t.style.color = "#fff";
+    t.style.fontSize = "14px";
+    t.style.zIndex = "9999";
+    t.style.maxWidth = "320px";
+    t.style.lineHeight = "1.4";
+    t.style.opacity = "0";
+    t.style.transition = "opacity 120ms ease";
+    document.body.appendChild(t);
   }
 
+  t.textContent = message;
+  t.style.opacity = "1";
+
+  setTimeout(() => {
+    t.style.opacity = "0";
+  }, ms);
+}
 
 
 

@@ -44,6 +44,7 @@ from fastapi.responses import JSONResponse
 from starlette.background import BackgroundTask
 import tempfile
 
+from app.services.estimate_no import next_estimate_no
 
 
 app = FastAPI()
@@ -66,7 +67,7 @@ def _get_pdf_lock(upload_id: str) -> threading.Lock:
 
 @app.get("/")
 def root():
-    return RedirectResponse(url="/preview")
+    return RedirectResponse(url="/upload")
 
 @app.get("/preview")
 def preview(request: Request):
@@ -262,9 +263,13 @@ def pdf_check(upload_id: str):
     warnings = saved.get("warnings", [])
     blocked = has_fix_recommendation(warnings)
 
+    lock = _get_pdf_lock(upload_id)
+    busy = lock.locked()
+
     return {
         "ok": not blocked,
         "blocked": blocked,
+        "busy": busy,
         "code": "PDF_BLOCKED_FIX_RECOMMENDED" if blocked else None,
         "fix_warnings": [w for w in warnings if w.startswith("[修正推奨]")]
     }
@@ -520,17 +525,7 @@ async def upload_csv(request: Request, file: UploadFile = File(None)):
 
 
 
-# 1日ごとの連番をプロセス内で管理（MVP用）
-ESTIMATE_SEQ = {}  # { "YYYYMMDD": int }
-ESTIMATE_SEQ_LOCK = threading.Lock()
 
-def next_estimate_no(prefix: str = "EST") -> str:
-    """EST-YYYYMMDD-0001 の形式で採番する（JST基準）"""
-    day = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y%m%d")
-    with ESTIMATE_SEQ_LOCK:
-        n = ESTIMATE_SEQ.get(day, 0) + 1
-        ESTIMATE_SEQ[day] = n
-    return f"{prefix}-{day}-{n:04d}"
 
 
 from datetime import datetime, timedelta
