@@ -1,0 +1,37 @@
+# Python
+**/__pycache__/
+*.pyc
+
+# Pytest
+.pytest_cache/
+
+# VSCode
+.vscode/
+
+# macOS
+.DS_Store
+
+# 仮想環境
+venv/
+.venv/
+
+# 一時ファイル
+tmp/
+*.pdf
+
+# Playwright / test artifacts
+playwright-report/
+test-results/
+
+# Environment variables / credentials
+.env
+.env.*
+**/*[Ss]ervice*[Aa]ccount*.json
+**/*[Cc]redentials*.json
+**/application_default_credentials.json
+**/*[Pp]rivate*[Kk]ey*.json
+**/*[Ss]ecret*.json
+*.pem
+*.key
+*.p12
+*.pfx
